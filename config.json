@@ -1,0 +1,29 @@
+{
+  "services": [
+    {
+      "id": "no-ip",
+      "name": "no-ip",
+      "enabled": true
+    },
+    {
+      "id": "caddy",
+      "name": "caddy",
+      "enabled": true
+    },
+    {
+      "id": "minecraft-server",
+      "name": "minecraft-server",
+      "enabled": true
+    },
+    {
+      "id": "jellyfin",
+      "name": "jellyfin",
+      "enabled": true
+    },
+    {
+      "id": "qbittorrent",
+      "name": "qbittorrent",
+      "enabled": true
+    }
+  ]
+}

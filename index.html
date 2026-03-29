@@ -432,6 +432,7 @@
     <div id="modalContent">
 
     </div>
+    <div id="saveConfigBtn" class="modal-save">Save Configuration</div>
   </div>
 </div>
 <body>
@@ -513,55 +514,8 @@
 </div>
 
 <!-- qBittorrent -->
-<div class="grid">
-  <div class="card qb-card" id="qb-card">
-    <div class="card-label">qBittorrent</div>
-    <div class="speed-row">
-      <div class="speed-item">
-        <div class="speed-label">↓ DOWNLOAD</div>
-        <div class="speed-val" id="qb-dl">-- MB/s</div>
-      </div>
-      <div class="speed-item">
-        <div class="speed-label">↑ UPLOAD</div>
-        <div class="speed-val up" id="qb-up">-- MB/s</div>
-      </div>
-    </div>
-    <div class="torrent-list" id="torrent-list">
-      <div class="no-torrents loading">Connecting...</div>
-    </div>
-  </div>
-  <div class="card jellyfin-card" id="jellyfin-card">
-    <div class="card-label">Jellyfin</div>
-    <div class="speed-row">
-      <div class="speed-item">
-        <div class="speed-label">↓ DOWNLOAD</div>
-        <div class="speed-val" id="qb-dl">-- MB/s</div>
-      </div>
-      <div class="speed-item">
-        <div class="speed-label">↑ UPLOAD</div>
-        <div class="speed-val up" id="qb-up">-- MB/s</div>
-      </div>
-    </div>
-    <div class="torrent-list" id="torrent-list">
-      <div class="no-torrents loading">Connecting...</div>
-    </div>
-  </div>
-    <div class="card jellyfin-card" id="jellyfin-card">
-    <div class="card-label">Jellyfin</div>
-    <div class="speed-row">
-      <div class="speed-item">
-        <div class="speed-label">↓ DOWNLOAD</div>
-        <div class="speed-val" id="qb-dl">-- MB/s</div>
-      </div>
-      <div class="speed-item">
-        <div class="speed-label">↑ UPLOAD</div>
-        <div class="speed-val up" id="qb-up">-- MB/s</div>
-      </div>
-    </div>
-    <div class="torrent-list" id="torrent-list">
-      <div class="no-torrents loading">Connecting...</div>
-    </div>
-  </div>
+<div class="grid" id="services-grid">
+  
 </div>
 
 <script>
@@ -585,6 +539,7 @@ function updateClock() {
 }
 setInterval(updateClock, 1000);
 updateClock();
+renderServiceCards()
 
 async function fetchStats() {
   try {
@@ -754,31 +709,93 @@ function updateDriveIO(drives) {
 fetchStats();
 setInterval(fetchStats, 3000);
 
+async function renderServiceCards() {
+  const grid = document.getElementById('services-grid');
+
+  const config = await fetch("/api/config").then(r => r.json());
+
+  grid.innerHTML = config.services.map(c => {
+    switch (c.id) {
+      case 'qbittorrent':
+        return `
+          <div class="card qb-card" id="qb-card">
+            <div class="card-label">qBittorrent</div>
+            <div class="speed-row">
+            <div class="speed-item">
+              <div class="speed-label">↓ DOWNLOAD</div>
+              <div class="speed-val" id="qb-dl">-- MB/s</div>
+            </div>
+            <div class="speed-item">
+              <div class="speed-label">↑ UPLOAD</div>
+              <div class="speed-val up" id="qb-up">-- MB/s</div>
+            </div>
+          </div>
+          <div class="torrent-list" id="torrent-list">
+            <div class="no-torrents loading">Connecting...</div>
+          </div>
+        </div>
+      `;
+      case 'jellyfin':
+        return `
+          </div>
+            <div class="card jellyfin-card" id="jellyfin-card">
+            <div class="card-label">Jellyfin</div>
+          </div>
+        `;
+    default:
+      return `<div class="card">Unknown service: ${c.name}</div>`;
+  }}).join('');
+}
+
 const addBtn = document.getElementById("addServiceBtn");
 const overlay = document.getElementById("modalOverlay");
 const closeBtn = document.getElementById("closeModalBtn");
 
-addBtn.addEventListener("click", () => {
+addBtn.addEventListener("click", async () => {
   overlay.classList.add("open");
 
   const box = document.getElementById("modalContent");
 
+  const config = await fetch("/api/config").then(r => r.json());
+
+  const enabledIds = new Set(
+      config.services.filter(s => s.enabled).map(s => s.id)
+  );
+  
   if (!lastStats) {
     box.textContent = "No data yet...";
     return;
   }
-
-  // Example: show docker containers
+  console.log(enabledIds);
   if (lastStats.dockerImages && lastStats.dockerImages.containers) {
     box.innerHTML = lastStats.dockerImages.containers.map(c =>
-      `<div style="margin-bottom:8px;">
-        <b>${c.name}</b> - <span style="color:var(--muted)">${c.status}</span>
-      </div>`
+      `<label style="display:flex; gap:10px; align-items:center; margin-bottom:10px; cursor:pointer;">
+          <input type="checkbox" data-id="${c.name}" data-name="${c.name}"
+                  ${enabledIds.has(c.name) ? "checked" : ""}>
+          <span style="font-family:var(--mono); font-size:16px;">${c.name}</span>
+      </label>`
     ).join("");
   } else {
     box.textContent = "Docker info not available.";
   }
 });
+
+document.getElementById("saveConfigBtn").addEventListener("click", async () => {
+    const config = await fetch("/api/config").then(r => r.json());
+
+    const checked = [...document.querySelectorAll("#modalContent input:checked")]
+        .map(el => ({ 'id': el.dataset.id, 'name': el.dataset.name, 'enabled': true }))
+    
+    await fetch("/api/config", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ services: checked })
+    });
+
+    overlay.classList.remove("open");
+    renderServiceCards();
+});
+
 closeBtn.addEventListener("click", () => {
   overlay.classList.remove("open");
 });

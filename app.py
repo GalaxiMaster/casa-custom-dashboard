@@ -1,4 +1,6 @@
-from flask import Flask, jsonify, send_file
+import json
+
+from flask import Flask, jsonify, send_file, request
 from flask_cors import CORS
 import os, time, subprocess, requests
 
@@ -268,6 +270,35 @@ def stats():
 @app.route("/")
 def index():
     return send_file("/app/index.html")
+
+
+CONFIG_PATH = "app/config.json"
+
+DEFAULT_CONFIG = {
+    "services": [
+        {"id": "qbittorrent", "label": "qBittorrent", "enabled": True},
+        {"id": "jellyfin", "label": "Jellyfin", "enabled": True},
+    ]
+}
+
+def load_config():
+    if os.path.exists(CONFIG_PATH):
+        with open(CONFIG_PATH) as f:
+            return json.load(f)
+    return DEFAULT_CONFIG
+
+@app.route("/api/config", methods=["GET"])
+def get_config():
+    return jsonify(load_config())
+
+@app.route("/api/config", methods=["POST"])
+def save_config():
+    data = request.get_json(force=True, silent=True)
+    if not data:
+        return jsonify({"error": "No JSON received"}), 400
+    with open(CONFIG_PATH, "w") as f:
+        json.dump(data, f, indent=2)
+    return jsonify({"ok": True})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=8888, debug=False)
