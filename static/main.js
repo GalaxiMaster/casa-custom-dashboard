@@ -19,7 +19,6 @@ function updateClock() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  console.log('tgest');
   renderServiceCards();
   fetchStats();
   setInterval(() => {
@@ -45,7 +44,7 @@ async function fetchStats() {
     document.getElementById('status-dot').className = 'live';
 
     lastStats = d;
-    console.log(lastStats);
+    // console.log(lastStats);
     // CPU
     const cpu = d.cpu;
     const cpuEl = document.getElementById('cpu-val');
@@ -312,14 +311,15 @@ document.getElementById("saveConfigBtn").addEventListener("click", async () => {
     const config = await getConfig();
 
     const checked = [...document.querySelectorAll("#modalContent input:checked")]
-        .map(el => ({ 'id': el.dataset.id, 'name': el.dataset.name, 'enabled': true }))
+        .map(el => ({ ...config.services.find(s => s.id === el.dataset.id), 'id': el.dataset.id, 'name': el.dataset.name, 'enabled': true }))
     
     await fetch("/api/config", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ services: checked })
     });
-
+    cachedConfig.services = checked;
+    console.log("Saved config:", checked);
     overlay.classList.remove("open");
     renderServiceCards();
 });
