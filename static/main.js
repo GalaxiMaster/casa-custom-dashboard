@@ -173,6 +173,28 @@ async function fetchStats() {
           </div>`;
       }).join('');
     }
+    for (const service of ((await getConfig()).services)) {
+      if (!service.enabled) continue;
+      const dot = document.getElementById(`dot-${service.id}`);
+      if (!dot) continue;
+      const status = d.dockerImages.containers.find(c => c.name === service.id).status;
+      console.log(status);
+      const statusMap = {
+        'running': 'live',
+        'restarting': 'stopped', // warning
+        'paused': 'stopped', // warning
+        'exited': 'stopped',
+        'dead': 'errored',
+        'created': 'stopped'
+      };
+
+      const allStatusClasses = Object.values(statusMap);
+      dot.classList.remove(...allStatusClasses);
+
+      if (statusMap[status]) {
+        dot.classList.add(statusMap[status]);
+      }
+    }
 
   } catch(e) {
     document.getElementById('status-dot').className = '';

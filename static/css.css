@@ -52,16 +52,6 @@ header h1 {
     margin-left: auto;
 }
 
-#status-dot {
-    width: 6px; height: 6px;
-    border-radius: 50%;
-    background: var(--muted);
-    display: inline-block;
-    margin-right: 8px;
-    transition: background 0.3s;
-}
-#status-dot.live { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
-
 .grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -569,20 +559,24 @@ color: var(--text);
 }
 
 .card-status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--muted);
-  flex-shrink: 0;
-  transition: background 0.3s;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+    flex-shrink: 0;
+    transition: background 0.3s;
 }
 .card-status-dot.live {
-  background: var(--accent);
-  box-shadow: 0 0 6px var(--accent);
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
 }
 .card-status-dot.error {
-  background: var(--accent2);
-  box-shadow: 0 0 6px var(--accent2);
+    background: var(--accent3);
+    box-shadow: 0 0 6px var(--accent3);
+}
+.card-status-dot.stopped { 
+    background: var(--accent2); 
+    box-shadow: 0 0 6px var(--accent2);
 }
 
 .card-title {
